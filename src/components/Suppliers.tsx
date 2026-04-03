@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, addDoc, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Supplier, UserProfile } from '../types';
-import { Plus, Truck, Trash2, X, Mail, Phone, User } from 'lucide-react';
+import { Plus, Truck, Trash2, X, Mail, Phone, User, Printer, FileDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { generatePDF } from '../lib/pdfUtils';
 
 export default function Suppliers({ profile }: { profile: UserProfile | null }) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -49,15 +50,31 @@ export default function Suppliers({ profile }: { profile: UserProfile | null }) 
           <h2 className="text-3xl font-bold text-gray-900">Fournisseurs</h2>
           <p className="text-gray-500">Gérez vos relations avec les fournisseurs</p>
         </div>
-        {profile?.role === 'admin' && (
+        <div className="flex items-center gap-3">
           <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200"
+            onClick={() => generatePDF('main-content', 'Fournisseurs')}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
           >
-            <Plus size={20} />
-            Ajouter un fournisseur
+            <FileDown size={20} />
+            PDF
           </button>
-        )}
+          <button 
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <Printer size={20} />
+            Imprimer
+          </button>
+          {profile?.role === 'admin' && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 no-print"
+            >
+              <Plus size={20} />
+              Ajouter un fournisseur
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

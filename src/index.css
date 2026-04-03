@@ -1,1 +1,41 @@
 @import "tailwindcss";
+
+@layer base {
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    
+    body {
+      background: white !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    main {
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100% !important;
+    }
+
+    .max-w-7xl {
+      max-width: 100% !important;
+    }
+
+    /* Ensure tables print well */
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+
+    th, td {
+      border: 1px solid #e2e8f0 !important;
+      padding: 8px !important;
+    }
+
+    /* Hide scrollbars and other UI artifacts */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}

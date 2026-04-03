@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, addDoc, updateDoc, doc, Timestamp, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { Product, UserProfile, Category, Supplier, MovementType } from '../types';
-import { Plus, Search, AlertTriangle, Settings, X, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Plus, Search, AlertTriangle, Settings, X, ArrowDownLeft, ArrowUpRight, Printer, FileDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { generatePDF } from '../lib/pdfUtils';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -118,19 +119,35 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
           <h2 className="text-3xl font-bold text-gray-900">Inventaire</h2>
           <p className="text-gray-500">Gérez vos produits et niveaux de stock</p>
         </div>
-        {profile?.role === 'admin' && (
+        <div className="flex items-center gap-3">
           <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200"
+            onClick={() => generatePDF('main-content', 'Inventaire_Stock')}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
           >
-            <Plus size={20} />
-            Ajouter un produit
+            <FileDown size={20} />
+            PDF
           </button>
-        )}
+          <button 
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <Printer size={20} />
+            Imprimer
+          </button>
+          {profile?.role === 'admin' && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 no-print"
+            >
+              <Plus size={20} />
+              Ajouter un produit
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="p-4 border-b border-gray-200 bg-gray-50/50 flex flex-col md:flex-row justify-between gap-4">
+        <div className="p-4 border-b border-gray-200 bg-gray-50/50 flex flex-col md:flex-row justify-between gap-4 no-print">
           <div className="relative max-w-md w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input 
@@ -169,7 +186,7 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
                       {categories.find(c => c.id === p.category)?.name || p.category}
                     </span>
                   </td>
-                  <td className="px-6 py-4 font-medium text-gray-900">{p.price.toLocaleString()} FCFA</td>
+                  <td className="px-6 py-4 font-medium text-gray-900">{p.price.toLocaleString()} FC</td>
                   <td className="px-6 py-4">
                     <div className={cn(
                       "font-bold",
@@ -261,7 +278,7 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700">Prix unitaire (FCFA)</label>
+                  <label className="text-sm font-semibold text-gray-700">Prix unitaire (FC)</label>
                   <input 
                     required
                     type="number" 

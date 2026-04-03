@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, addDoc, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Category, UserProfile } from '../types';
-import { Plus, Tag, Trash2, X } from 'lucide-react';
+import { Plus, Tag, Trash2, X, Printer, FileDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { generatePDF } from '../lib/pdfUtils';
 
 export default function Categories({ profile }: { profile: UserProfile | null }) {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -16,6 +17,17 @@ export default function Categories({ profile }: { profile: UserProfile | null })
     });
     return () => unsub();
   }, []);
+
+  const SUGGESTED_CATEGORIES = [
+    { name: 'Électronique', description: 'Appareils électroniques, gadgets et accessoires' },
+    { name: 'Alimentation', description: 'Produits alimentaires et boissons' },
+    { name: 'Vêtements', description: 'Habillements, chaussures et accessoires de mode' },
+    { name: 'Quincaillerie', description: 'Outils et matériaux de construction' },
+    { name: 'Cosmétiques', description: 'Produits de beauté et de soins personnels' },
+    { name: 'Papeterie', description: 'Fournitures de bureau et articles scolaires' },
+    { name: 'Pharmacie', description: 'Médicaments et produits de santé' },
+    { name: 'Maison', description: 'Articles ménagers et décoration' },
+  ];
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,15 +61,31 @@ export default function Categories({ profile }: { profile: UserProfile | null })
           <h2 className="text-3xl font-bold text-gray-900">Catégories</h2>
           <p className="text-gray-500">Organisez vos produits par types</p>
         </div>
-        {profile?.role === 'admin' && (
+        <div className="flex items-center gap-3">
           <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200"
+            onClick={() => generatePDF('main-content', 'Categories')}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
           >
-            <Plus size={20} />
-            Ajouter une catégorie
+            <FileDown size={20} />
+            PDF
           </button>
-        )}
+          <button 
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <Printer size={20} />
+            Imprimer
+          </button>
+          {profile?.role === 'admin' && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 no-print"
+            >
+              <Plus size={20} />
+              Ajouter une catégorie
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -98,6 +126,21 @@ export default function Categories({ profile }: { profile: UserProfile | null })
                 </button>
               </div>
               <form onSubmit={handleAdd} className="p-6 space-y-4">
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700">Suggestions rapides</label>
+                  <div className="flex flex-wrap gap-2 py-2">
+                    {SUGGESTED_CATEGORIES.map((s) => (
+                      <button
+                        key={s.name}
+                        type="button"
+                        onClick={() => setFormData({ name: s.name, description: s.description })}
+                        className="px-3 py-1 text-xs font-medium bg-gray-100 text-gray-600 rounded-full hover:bg-blue-100 hover:text-blue-600 transition-colors"
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-gray-700">Nom de la catégorie</label>
                   <input 

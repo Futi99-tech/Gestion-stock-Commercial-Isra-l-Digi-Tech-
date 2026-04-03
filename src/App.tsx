@@ -118,7 +118,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gray-50 flex">
         {/* Sidebar */}
-        <aside className="w-64 bg-white border-r border-gray-200 flex flex-col sticky top-0 h-screen">
+        <aside className="w-64 bg-white border-r border-gray-200 flex flex-col sticky top-0 h-screen no-print">
           <div className="p-6 border-b border-gray-200">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
@@ -193,7 +193,7 @@ export default function App() {
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto">
-          <div className="p-8 max-w-7xl mx-auto">
+          <div id="main-content" className="p-8 max-w-7xl mx-auto">
             <AnimatePresence mode="wait">
               {activeTab === 'dashboard' && <Dashboard key="dashboard" />}
               {activeTab === 'inventory' && <InventoryAny key="inventory" profile={profile} />}

@@ -9,11 +9,14 @@ import {
   AlertTriangle,
   History,
   Plus,
-  Users
+  Users,
+  Printer,
+  FileDown
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { generatePDF } from '../lib/pdfUtils';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -64,6 +67,22 @@ export default function Dashboard() {
           <h2 className="text-3xl font-bold text-gray-900">Tableau de bord</h2>
           <p className="text-gray-500">Aperçu global de votre stock</p>
         </div>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => generatePDF('main-content', 'Tableau_de_Bord')}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <FileDown size={20} />
+            PDF
+          </button>
+          <button 
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <Printer size={20} />
+            Imprimer
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -82,7 +101,7 @@ export default function Dashboard() {
         />
         <StatCard 
           title="Valeur totale" 
-          value={`${stats.totalValue.toLocaleString()} FCFA`} 
+          value={`${stats.totalValue.toLocaleString()} FC`} 
           icon={<ArrowUpRight className="text-emerald-600" />} 
           color="emerald"
         />
@@ -130,7 +149,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 no-print">
           <h3 className="font-bold text-gray-900 mb-6">Actions rapides</h3>
           <div className="space-y-3">
             <QuickActionButton icon={<Plus size={18} />} label="Ajouter un produit" color="blue" />

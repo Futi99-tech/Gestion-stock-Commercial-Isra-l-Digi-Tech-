@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { collection, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Movement, Product } from '../types';
-import { ArrowDownLeft, ArrowUpRight, History, Search } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, History, Search, Printer, FileDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { generatePDF } from '../lib/pdfUtils';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -52,6 +53,22 @@ export default function Movements() {
         <div>
           <h2 className="text-3xl font-bold text-gray-900">Historique des mouvements</h2>
           <p className="text-gray-500">Suivi détaillé des entrées et sorties de stock</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => generatePDF('main-content', 'Historique_Mouvements')}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <FileDown size={20} />
+            PDF
+          </button>
+          <button 
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-sm no-print"
+          >
+            <Printer size={20} />
+            Imprimer
+          </button>
         </div>
       </div>
 
