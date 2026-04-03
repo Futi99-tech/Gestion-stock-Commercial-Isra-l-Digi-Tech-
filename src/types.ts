@@ -13,6 +13,7 @@ export interface Category {
   id: string;
   name: string;
   description?: string;
+  isArchived?: boolean;
 }
 
 export interface Supplier {
@@ -21,6 +22,7 @@ export interface Supplier {
   contact?: string;
   email?: string;
   phone?: string;
+  isArchived?: boolean;
 }
 
 export interface Product {
@@ -34,6 +36,7 @@ export interface Product {
   supplierId?: string;
   description?: string;
   updatedAt: Timestamp;
+  isArchived?: boolean;
 }
 
 export type MovementType = 'IN' | 'OUT';

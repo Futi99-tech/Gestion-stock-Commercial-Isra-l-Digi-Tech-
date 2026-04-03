@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, addDoc, updateDoc, doc, Timestamp, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, doc, Timestamp, serverTimestamp, deleteDoc, writeBatch } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { Product, UserProfile, Category, Supplier, MovementType } from '../types';
-import { Plus, Search, AlertTriangle, Settings, X, ArrowDownLeft, ArrowUpRight, Printer, FileDown } from 'lucide-react';
+import { Plus, Search, AlertTriangle, Settings, X, ArrowDownLeft, ArrowUpRight, Printer, FileDown, Trash2, Archive, CheckSquare, Square } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -20,6 +20,8 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
   
   // Form states
   const [formData, setFormData] = useState({
@@ -107,10 +109,53 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
     }
   };
 
-  const filteredProducts = products.filter(p => 
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    p.sku.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredProducts = products.filter(p => {
+    const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                         p.sku.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesArchive = showArchived ? p.isArchived : !p.isArchived;
+    return matchesSearch && matchesArchive;
+  });
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredProducts.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredProducts.map(p => p.id));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (!confirm(`Supprimer définitivement ${selectedIds.length} produits ?`)) return;
+    try {
+      const batch = writeBatch(db);
+      selectedIds.forEach(id => {
+        batch.delete(doc(db, 'products', id));
+      });
+      await batch.commit();
+      setSelectedIds([]);
+    } catch (error) {
+      console.error("Error bulk deleting:", error);
+    }
+  };
+
+  const handleBulkArchive = async (archive: boolean) => {
+    try {
+      const batch = writeBatch(db);
+      selectedIds.forEach(id => {
+        batch.update(doc(db, 'products', id), { isArchived: archive });
+      });
+      await batch.commit();
+      setSelectedIds([]);
+    } catch (error) {
+      console.error("Error bulk archiving:", error);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -148,22 +193,73 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="p-4 border-b border-gray-200 bg-gray-50/50 flex flex-col md:flex-row justify-between gap-4 no-print">
-          <div className="relative max-w-md w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Rechercher par nom ou SKU..." 
-              className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex items-center gap-4 flex-1">
+            <div className="relative max-w-md w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <input 
+                type="text" 
+                placeholder="Rechercher par nom ou SKU..." 
+                className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <button 
+              onClick={() => setShowArchived(!showArchived)}
+              className={cn(
+                "px-4 py-2 rounded-lg text-sm font-medium transition-colors border",
+                showArchived ? "bg-amber-50 border-amber-200 text-amber-700" : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+              )}
+            >
+              {showArchived ? "Voir Actifs" : "Voir Archivés"}
+            </button>
           </div>
+
+          <AnimatePresence>
+            {selectedIds.length > 0 && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-xl border border-blue-100"
+              >
+                <span className="text-sm font-bold text-blue-700 mr-2">{selectedIds.length} sélectionné(s)</span>
+                <button 
+                  onClick={() => handleBulkArchive(!showArchived)}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-white text-amber-600 border border-amber-200 rounded-lg text-xs font-bold hover:bg-amber-50 transition-colors"
+                >
+                  <Archive size={14} />
+                  {showArchived ? "Désarchiver" : "Archiver"}
+                </button>
+                {profile?.role === 'admin' && (
+                  <button 
+                    onClick={handleBulkDelete}
+                    className="flex items-center gap-1 px-3 py-1.5 bg-white text-red-600 border border-red-200 rounded-lg text-xs font-bold hover:bg-red-50 transition-colors"
+                  >
+                    <Trash2 size={14} />
+                    Supprimer
+                  </button>
+                )}
+                <button 
+                  onClick={() => setSelectedIds([])}
+                  className="p-1.5 text-gray-400 hover:text-gray-600"
+                >
+                  <X size={16} />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider font-semibold">
               <tr>
+                <th className="px-6 py-4 w-10 no-print">
+                  <button onClick={toggleSelectAll} className="text-gray-400 hover:text-blue-600 transition-colors">
+                    {selectedIds.length === filteredProducts.length && filteredProducts.length > 0 ? <CheckSquare size={20} /> : <Square size={20} />}
+                  </button>
+                </th>
                 <th className="px-6 py-4">Produit</th>
                 <th className="px-6 py-4">SKU</th>
                 <th className="px-6 py-4">Catégorie</th>
@@ -175,7 +271,18 @@ export default function Inventory({ profile }: { profile: UserProfile | null }) 
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filteredProducts.map(p => (
-                <tr key={p.id} className="hover:bg-gray-50 transition-colors group">
+                <tr key={p.id} className={cn(
+                  "hover:bg-gray-50 transition-colors group",
+                  selectedIds.includes(p.id) && "bg-blue-50/50"
+                )}>
+                  <td className="px-6 py-4 no-print">
+                    <button onClick={() => toggleSelect(p.id)} className={cn(
+                      "transition-colors",
+                      selectedIds.includes(p.id) ? "text-blue-600" : "text-gray-300 hover:text-gray-400"
+                    )}>
+                      {selectedIds.includes(p.id) ? <CheckSquare size={20} /> : <Square size={20} />}
+                    </button>
+                  </td>
                   <td className="px-6 py-4">
                     <div className="font-semibold text-gray-900">{p.name}</div>
                     <div className="text-xs text-gray-400 truncate max-w-[200px]">{p.description}</div>
