@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A stock item managed by the system.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name" },
+        "sku": { "type": "string", "description": "Stock Keeping Unit" },
+        "category": { "type": "string", "description": "Product category ID" },
+        "price": { "type": "number", "description": "Unit price" },
+        "quantity": { "type": "number", "description": "Current stock quantity" },
+        "minStockLevel": { "type": "number", "description": "Minimum stock level for alerts" },
+        "supplierId": { "type": "string", "description": "Supplier ID" },
+        "description": { "type": "string", "description": "Product description" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sku", "category", "price", "quantity"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product categorization.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category name" },
+        "description": { "type": "string", "description": "Category description" }
+      },
+      "required": ["name"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Entity providing products.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Supplier name" },
+        "contact": { "type": "string", "description": "Contact person" },
+        "email": { "type": "string", "description": "Supplier email" },
+        "phone": { "type": "string", "description": "Supplier phone" }
+      },
+      "required": ["name"]
+    },
+    "Movement": {
+      "title": "Movement",
+      "description": "Stock movement log (IN/OUT).",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "description": "ID of the product" },
+        "type": { "type": "string", "enum": ["IN", "OUT"], "description": "Movement type" },
+        "quantity": { "type": "number", "description": "Quantity moved" },
+        "reason": { "type": "string", "description": "Reason for movement" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string", "description": "User who performed the movement" }
+      },
+      "required": ["productId", "type", "quantity", "timestamp", "userId"]
+    },
+    "User": {
+      "title": "User",
+      "description": "System user profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "User's full name" },
+        "email": { "type": "string", "description": "User's email" },
+        "role": { "type": "string", "enum": ["admin", "staff"], "description": "User role" }
+      },
+      "required": ["name", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": { "schema": "Product", "description": "Inventory items" },
+    "/categories/{categoryId}": { "schema": "Category", "description": "Product categories" },
+    "/suppliers/{supplierId}": { "schema": "Supplier", "description": "Product suppliers" },
+    "/movements/{movementId}": { "schema": "Movement", "description": "Stock movement logs" },
+    "/users/{userId}": { "schema": "User", "description": "User profiles" }
+  }
+}

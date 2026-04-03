@@ -1,0 +1,114 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: products
+// Fields: name (string), sku (string), category (string), price (number), quantity (number), minStockLevel (number), supplierId (string), description (string), updatedAt (timestamp)
+//
+// Collection: categories
+// Fields: name (string), description (string)
+//
+// Collection: suppliers
+// Fields: name (string), contact (string), email (string), phone (string)
+//
+// Collection: movements
+// Fields: productId (string), type (string: IN/OUT), quantity (number), reason (string), timestamp (timestamp), userId (string)
+//
+// Collection: users
+// Fields: name (string), email (string), role (string: admin/staff)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "israelvangu99@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['name', 'email', 'role']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.role in ['admin', 'staff'];
+    }
+
+    function isValidProduct(data) {
+      return hasRequiredFields(['name', 'sku', 'category', 'price', 'quantity']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.sku is string && data.sku.size() > 0 && data.sku.size() < 50 &&
+             data.price is number && data.price >= 0 &&
+             data.quantity is number;
+    }
+
+    function isValidMovement(data) {
+      return hasRequiredFields(['productId', 'type', 'quantity', 'timestamp', 'userId']) &&
+             data.type in ['IN', 'OUT'] &&
+             data.quantity is number && data.quantity > 0 &&
+             data.userId == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role));
+    }
+
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isAdmin() && isValidProduct(request.resource.data);
+      // Staff can update quantity via movements (logic handled in app, but rules must allow)
+      allow update: if isAuthenticated() && isValidProduct(request.resource.data);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isAdmin();
+    }
+
+    match /suppliers/{supplierId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isAdmin();
+    }
+
+    match /movements/{movementId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidMovement(request.resource.data);
+    }
+  }
+}
